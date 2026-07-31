@@ -1,0 +1,40 @@
+# format_and_render_report (통합 스킬 6) / core execution layer
+#
+# NO NEW DEPENDENCY. Python 3.10+.
+#   playwright  -> the render engine (Chromium). ALREADY required by bot_join_and_capture
+#                  (통합 스킬 2b) in its own requirements.txt. Anyone who can run 2b can run this.
+#   stdlib only otherwise: json / re / unicodedata / os / datetime / time / argparse / html.
+#
+#   One-time, and only if 2b has not already been set up on this machine:
+#       pip install playwright
+#       playwright install chromium
+#
+# NOT INSTALLED AND NOT NEEDED: no font library. Glyph coverage is measured IN THE RENDER ENGINE
+# (see core/fonts.py) rather than read out of a font file, because the question is not "does this
+# font contain the glyph" but "will THIS renderer draw this character with this font" — and the
+# renderer is the only authority on that. Reading a cmap answers the neighbouring question.
+#
+# Two font FILE facts are read directly, and still with no library: whether a family is installed
+# at all, and whether it is a VARIABLE font — the first from the files' own `name` tables, the
+# second from the presence of an `fvar` table. Both are a table-directory lookup and two short
+# reads out of files already on this machine. A variable family is worth knowing about because
+# Chromium cannot subset one as a CID font and emits Type3 glyph procedures instead.
+#
+# Secrets: NONE. This stage holds no credential, makes no network call, and sends nothing.
+#
+# Output location:
+#   REPORT_RENDER_DIR -> where the .html, the .pdf and the run record land
+#                        (default: <cwd>/_renders — which FOLLOWS THE CURRENT WORKING DIRECTORY,
+#                         so the same command run from two places writes to two places. Set the
+#                         variable to pin it to one directory.)
+#
+# ONE OWNING CONTEXT IS NOT ONE DURABLE STORE. Member 4's settled position
+# (embedded / embedded subset / referenced) is WRITTEN TO DISK in the run record. A position held
+# only in an inference context is not a record, and this composite closes on that recording.
+#
+# WHAT core/ HOLDS THAT NO IDENTITY VOUCHES FOR — the presentation form, the page furniture, the
+# document status mark, and the standing of the intermediate HTML are LOCAL CONVENTIONS OF THIS
+# DEPLOYMENT. Eight render-domain concepts were never minted (the cause is a scoring layer that
+# does not exist, not a corpus shortage). A reader who finds a form or a status mark named in this
+# core MUST NOT conclude that an identity defines either. They are written down here so that they
+# are at least written down.

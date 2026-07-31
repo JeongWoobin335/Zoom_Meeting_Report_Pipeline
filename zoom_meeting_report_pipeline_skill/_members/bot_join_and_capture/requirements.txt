@@ -1,0 +1,25 @@
+# bot_join_and_capture (통합 스킬 2b) / core execution layer
+#
+# The join-page write flow (core.run, core.bot_join, core.capture) is STANDARD LIBRARY
+# ONLY — no pip install needed for that. Python 3.10+.
+#
+# The BACKGROUND meeting-session runner (core.session) — browser join, auto-consent,
+# audio recording (output loopback MIXED with the microphone), meeting-end detection ->
+# meeting_audio.wav — needs these two extras (install once on the machine that runs it):
+playwright        # drives the browser that runs the Web Meeting SDK (then: playwright install chromium)
+PyAudioWPatch     # WASAPI capture on Windows: BOTH the output-device loopback (remote audio)
+                  # and the default input device (the operator's own voice) — one dependency,
+                  # two streams, mixed into the single meeting_audio.wav. Nothing else added.
+#
+# Secrets are NOT dependencies and are NEVER embedded — inject at run time:
+#   Zoom Meeting SDK (bot join): ZOOM_MEETING_SDK_KEY, ZOOM_MEETING_SDK_SECRET
+#   Bot name (optional):         BOT_DISPLAY_NAME
+# A Server-to-Server OAuth / REST token does NOT authenticate a join — the OAuth
+# credentials belong to meeting_open_and_invite (통합 스킬 2a), not here.
+#
+# Output locations are INJECTED, not fixed inside the installed skill folder:
+#   MEETING_CAPTURE_DIR -> where meeting_audio.wav + result.json land (default: <skill>/_sessions)
+#
+# Setup for the background session, once:
+#   pip install -r requirements.txt
+#   playwright install chromium

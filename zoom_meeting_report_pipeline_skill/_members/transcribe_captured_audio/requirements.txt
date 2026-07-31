@@ -1,0 +1,44 @@
+# transcribe_captured_audio (통합 스킬 3) / core execution layer
+#
+# ONE non-stdlib dependency. Python 3.10+.
+#
+#   faster-whisper        the recognizer runtime (CTranslate2 backend)
+#
+# Everything else is standard library:
+#   json / hashlib        the artifact and its identifier
+#   math                  exp(avg_logprob) -> an approximate segment confidence
+#   argparse / os / time  the documented command and the artifact envelope
+#
+# ENGINE — fixed, and fixed at the family/runtime axes only:
+#   family   Whisper
+#   runtime  faster-whisper (CTranslate2)
+#   The checkpoint is a RUNTIME ARGUMENT, not a second install. `large-v3` is the default
+#   and is already in the local HuggingFace cache, so the default path downloads nothing.
+#   Switching to `large-v3-turbo` / `medium` / `small` downloads those weights once and
+#   caches them. See `python -m core.run --list-checkpoints`.
+#
+#   The invoking agent ASKS which checkpoint rather than assuming one.
+#
+# NO CREDENTIAL is required for the default path. The recognizer runs in-process on a public
+# checkpoint and no audio leaves the machine — the processing posture is `local_runtime` and
+# it creates no processor relationship. If a later build takes the `hosted_api` posture, its
+# credential is governed by credential_access_foundation (통합 스킬 1), never declared here.
+#
+# GPU is optional. faster-whisper picks CUDA when torch reports it available and falls back
+# to CPU int8 otherwise; both are recorded in the engine profile, so a transcript always
+# names the runtime that actually produced it.
+#   measured on this machine: RTX 3070 Ti (8 GB) — large-v3 int8 fits with room to spare.
+#
+# Output location:
+#   --out-dir     where the artifact lands (default: <skill>/_transcripts). The flag moves it
+#                 elsewhere for a run if you want it elsewhere.
+#
+# SPEAKER DIARIZATION IS DEFERRED, NOT EXCLUDED — so no diarizer is a dependency here.
+# SPEAKER_ATTRIBUTION_BASIS remains a full member and its obligations hold: with no diarizer
+# the honest record is that attribution is ABSENT, not that it is unnecessary. Enabling one
+# later adds a dependency AND moves the processing into a consent regime that requires
+# explicit opt-in — it is not only a compute cost.
+#
+# The capture is NOT this skill's — see bot_join_and_capture (통합 스킬 2b), which hands over
+# the .wav and whose recorder settled channel origin before this stage existed. The judgment
+# is not this skill's either — that is 통합 스킬 4, which reads the artifact written here.

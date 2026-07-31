@@ -1,0 +1,44 @@
+# approve_and_deliver_report (통합 스킬 7+8) / core execution layer
+#
+# STANDARD LIBRARY ONLY — no pip install needed. Python 3.10+.
+#   smtplib + email  -> the primary channel: this system composes and sends the report itself
+#   urllib           -> the Telegram and Discord arms
+#   json / hashlib   -> the approval record, the persisted send store, the audit trail
+#
+# Secrets are NOT dependencies and are NEVER embedded — injected at run time. ALL THREE
+# delivery credential groups are governed by credential_access_foundation (통합 스킬 1); this
+# skill owns none of them and holds none of them.
+#
+#   smtp  (BLOCKING — the primary channel; without it there is no destination to reach)
+#     SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM
+#     SMTP_PORT is NOT a governed name: not a secret, defaults to 587 (STARTTLS submission).
+#     The hub owns this group because it has TWO CONSUMERS — 2a's invitation and this
+#     delivery. Either consumer declaring it locally would become a second source of truth.
+#     Verified working 2026-07-26: smtp.gmail.com:587, STARTTLS, app-password login.
+#
+#   telegram / discord  (OPTIONAL — absence is a NAMED GAP, never a block)
+#     TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN
+#     A destination never attempted for want of a credential has NO delivery state: nothing
+#     was ever queued for it. It is a continuity gap and reaches the audit trail as one.
+#
+# Credentials are drawn AT CALL TIME and never held. There is no cache in `creds` and that
+# absence is deliberate — a cache is a place a credential lives.
+#
+# Output locations:
+#   DELIVERY_RUN_DIR  -> approval records, the persisted send store, the closed trail
+#                        (default: <skill>/_deliveries)
+#   MEETING_RUN_DIR   -> where 통합 스킬 2a's run records live, read for the recipient set
+#                        (default: <meeting_open_and_invite>/_runs)
+#
+#   Either variable moves its directory elsewhere if you want it elsewhere; MEETING_RUN_DIR
+#   must then name the same place 2a writes to.
+#
+# ONE OWNING CONTEXT IS NOT ONE PERSISTENT STORE. The idempotent send key is computed,
+# PERSISTED to disk, and checked before every send. A key living only in an inference context
+# is not idempotent on a retry from a new one — the second run would find nothing and send
+# again, to a real person, irreversibly.
+#
+# NO RENDERING HAPPENS HERE. The PDF is 통합 스킬 6's; this skill attaches what it is given.
+# The report content is 통합 스킬 5's. NO BOUNCE MONITORING EXISTS: DELIVERY_FAILURE_RETURN_PATH is
+# a lone SKILL.md with no core/ and no implementation in this vault, so nothing reads a return
+# mailbox and silence after a send guarantees nothing. This composite closes without it.

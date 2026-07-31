@@ -1,0 +1,11 @@
+# credential_access_foundation / core execution layer
+# No third-party dependencies: the core modules use the Python standard library only
+# (urllib, base64, hashlib, hmac, json, os, time), so they run without any pip install.
+#
+# Secrets are NOT dependencies and are NEVER listed or embedded here — they are
+# injected at run time via environment variables (the custody hub reads these):
+#   Zoom OAuth (required):     ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET
+#   Zoom Meeting SDK (required for bot join): ZOOM_MEETING_SDK_KEY, ZOOM_MEETING_SDK_SECRET
+#   Outbound (optional):       TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN
+#
+# Requires: Python 3.10+ (uses str | None type unions).

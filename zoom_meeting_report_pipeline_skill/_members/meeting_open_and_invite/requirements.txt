@@ -1,0 +1,36 @@
+# meeting_open_and_invite (통합 스킬 2a) / core execution layer
+#
+# STANDARD LIBRARY ONLY — no pip install needed. Python 3.10+.
+#   urllib          -> the Zoom REST calls
+#   smtplib + email -> the invitation this system composes and sends itself
+#   json / hashlib  -> the durable run record and the per-invitee idempotent keys
+#   calendar / time -> the invitation window (UTC start_time -> epoch)
+#
+# Secrets are NOT dependencies and are NEVER embedded — inject at run time. BOTH credential
+# groups are governed by credential_access_foundation (통합 스킬 1); this skill owns neither.
+#
+#   zoom_oauth  (BLOCKING — nothing runs without it)
+#     ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET
+#     scopes: meeting:write:meeting        (create the meeting)
+#             meeting:read:meeting         (retrieve one somebody else scheduled)
+#             meeting:update:meeting       (the weak zoom_invitees mechanism)
+#             meeting:write:registrant     (add each invitee — Zoom emails a unique join URL)
+#             meeting:read:list_registrants (read the list back and verify who is registered)
+#     Scope NAMES come from the endpoint map, never from a call site.
+#
+#   smtp  (MECHANISM-DEPENDENT — required only for the `smtp` reach mechanism; its absence
+#          removes one mechanism and does not stop the run)
+#     SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_FROM
+#     SMTP_PORT is NOT a governed name: not a secret, defaults to 587 (STARTTLS submission).
+#     The mail transport is governed by 통합 스킬 1 and not by this skill because it has TWO
+#     consumers — this invitation send, and the email delivery adapter at 통합 스킬 8. Either
+#     consumer declaring it locally would become a second source of truth for the other.
+#     Needs NO Zoom scope: the mechanism touches no Zoom endpoint.
+#     Verified working 2026-07-26: smtp.gmail.com:587, STARTTLS, app-password login.
+#
+# Output locations are INJECTED, not fixed inside the installed skill folder:
+#   MEETING_RUN_DIR   -> where durable per-run records land (default: <skill>/_runs)
+#
+# The bot join and the audio capture are NOT this skill's — see bot_join_and_capture
+# (통합 스킬 2b), which has its own requirements. Holding and reading the return-path mailbox
+# is DELIVERY_FAILURE_RETURN_PATH's, an entry precondition here and not a member.
